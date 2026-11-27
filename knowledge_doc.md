@@ -358,13 +358,13 @@ NeuroClass - Agentic MRI Research and Explainability Platform (IEEE 2024) | Pyth
 ### Personal Portfolio Website - Interactive Web Experience
 **Live:** https://uditagarwal.vercel.app
 **Code:** github.com/Udit013/uditagarwal-portfolio-website
-**Stack:** React 18 · TypeScript (strict) · Vite · GSAP (ScrollTrigger) · Lenis · SplitType · WebGL (hand-written, no Three.js) · ESLint · Vercel
+**Stack:** React 19 · TypeScript (strict) · Vite · GSAP (ScrollTrigger) · Lenis · SplitType · WebGL (hand-written, no Three.js) · ESLint · Vercel
 **Description:** Interactive, animated portfolio with a liquid-glass UI in light and dark themes and a cursor-reactive WebGL particle backdrop. Features an intro curtain painted from static HTML, a cursor-driven real ⇆ anime portrait split, a tabbed skills toolkit, an infinite project belt with case-study drawers and screenshots, GSAP + Lenis scroll motion, and a built-in interactive terminal. Fully responsive, honors reduced motion, and deploys on push via Vercel.
 **Bullets:**
 - Replaced a Three.js / React Three Fiber scene with a hand-written, dependency-free WebGL particle field (~230 lines), removing **~218 KB** of gzipped JavaScript while keeping the same visual
 - Cut idle repaints by **62%** (**199 → 76** per second) and idle per-frame rendering cost by **42%** (**1.51 → 0.88 ms**), as measured with Chrome performance traces, by removing a full-screen animation that moved zero pixels yet repainted every frame and moving the rotating badge, status pulses, and film grain onto compositor-only transforms
 - Fixed a scroll trap that froze the page at the projects section (stuck at **6,131 of 7,741 px**) by engaging the project belt's wheel capture only on real pointer movement, and removed a **1,371 px** mid-scroll layout jump caused by an inaccurate `content-visibility` estimate and a width-changing counter
-- Painted the intro curtain from static HTML on the first frame and lifted it on font readiness with a failsafe timer, holding LCP to **688 ms** on throttled Fast 4G with a 4× CPU slowdown
+- Painted the intro curtain from static HTML on the first frame and lifted it on font readiness with a failsafe timer, holding LCP to **~1.3 s** on throttled Fast 4G with a 4× CPU slowdown
 - Reached **0** axe-core violations across dark, light, mobile, and open-terminal states by moving accent buttons to a theme-aware text token (**2.64:1 → 7.34:1** contrast), making off-screen menus inert with focus restoration, and implementing the WAI-ARIA tabs and carousel patterns
 - Kept design tokens single-sourced — CSS custom properties read by the WebGL layer at runtime, plus a lint-time check that fails if the pre-paint loader palette drifts — alongside ESLint, strict TypeScript, a top-level error boundary, and CSP/HSTS security headers on Vercel
 

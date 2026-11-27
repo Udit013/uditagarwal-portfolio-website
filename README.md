@@ -50,10 +50,16 @@ Deployed on Vercel: pushing to `main` triggers a production deploy.
   after the page is idle (`src/components/BackgroundFX.tsx`).
 - **Motion**: GSAP + ScrollTrigger entrances, Lenis smooth scroll, SplitType
   heading reveals, a curtain intro, a floating glass nav, and a custom cursor.
-- **Interactive terminal**: a built-in command line with a knowledge base,
-  tab completion, history, and a chat mode. Per-project commands (`prepwise`,
-  `cipherwatch`, …) are generated from `content.ts`, so they always match the
-  project cards and drawers.
+- **Interactive terminal**: a built-in command line with a knowledge base and
+  a chat mode. Per-project commands (`prepwise`, `cipherwatch`, …) are
+  generated from `content.ts`, so they always match the project cards. It has
+  bash-style Tab completion (including arguments: `open pre` → `open
+  prepwise`), history that survives reloads and keeps your draft, "did you
+  mean" suggestions, questions answered straight from the prompt, and
+  `search`, `open`, `goto`, `theme`, `help <command>` and `!!`. Suggestions are
+  tappable on phones; the input is an ARIA combobox. Logic that isn't UI lives
+  in `src/lib/terminalEngine.ts`, and one registry in `src/data/terminal.ts`
+  drives help, completion and suggestions.
 
 ## Quality
 
@@ -88,6 +94,7 @@ the app branches on both (Lenis and the custom cursor are desktop-only).
 | `a11y.spec.ts` | axe-core WCAG A/AA in dark and light themes and with the terminal open |
 | `about.spec.ts` | About layout contract: desktop columns, the 7+ certificate rule, tablet stacking, mobile reading order |
 | `regressions.spec.ts` | Pinned bugs: stat precision and unit size, static role under reduced motion, WCAG 2.5.3 label-in-name on contact links, swipeable skill tabs on phones, generated terminal project commands, and the terminal button clearing the footer links (open and closed) |
+| `terminal.spec.ts` | Terminal UX: Tab completion keeps focus, argument completion, Escape order, history and draft, typo suggestions, questions at the prompt, chat matching, search, help, theme, !!, goto |
 
 `e2e/fixtures.ts` loads each page past the intro curtain and fails a test on
 any uncaught exception or console error.

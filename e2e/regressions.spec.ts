@@ -45,7 +45,7 @@ test('phones: skill categories are one swipeable row', async ({ ready, isMobile 
 
 test('terminal: project commands are generated from the project data', async ({ ready }) => {
   await ready.getByRole('button', { name: /Open terminal/ }).click()
-  const input = ready.getByRole('textbox', { name: 'Terminal input' })
+  const input = ready.getByRole('combobox', { name: 'Terminal input' })
   const out = ready.getByRole('log', { name: 'Terminal output' })
   await input.fill('cipherwatch')
   await input.press('Enter')
@@ -86,7 +86,7 @@ test('terminal button never covers the footer links, open or closed', async ({ r
   expect(await overlap()).toEqual([])
 
   await ready.getByRole('button', { name: /Open terminal/ }).click()
-  await expect(ready.getByRole('textbox', { name: 'Terminal input' })).toBeFocused()
+  await expect(ready.getByRole('combobox', { name: 'Terminal input' })).toBeFocused()
   await ready.mouse.move(10, 10) // drop the toggle's hover scale
   await expect.poll(async () => { const s = await snapshot(); return s.toggleTop - s.panelBottom }).toBeGreaterThanOrEqual(0) // above the button
   expect((await snapshot()).panelTop).toBeGreaterThanOrEqual(0) // fully on screen

@@ -90,7 +90,7 @@ test.describe('experience visibility', () => {
     await expect(ready.locator('#contact .sec-num')).toHaveText(SHOW_EXPERIENCE ? '05' : '04')
 
     await ready.getByRole('button', { name: /Open terminal/ }).click()
-    const input = ready.getByRole('textbox', { name: 'Terminal input' })
+    const input = ready.getByRole('combobox', { name: 'Terminal input' })
     const out = ready.getByRole('log', { name: 'Terminal output' })
     await input.fill('experience')
     await input.press('Enter')

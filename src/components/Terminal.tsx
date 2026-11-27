@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { CHAT_FAQ, KB } from '../data/terminal'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { CHAT_FAQ, COMMANDS, KB, OPEN_TARGETS, PROJECT_KEYS } from '../data/terminal'
+import { PROJECTS, SECTION_IDS, SKILL_CATEGORIES } from '../data/content'
+import { commonPrefix, didYouMean, looksLikeQuestion, rankCompletions } from '../lib/terminalEngine'
+import { scrollToId, useLenis } from '../hooks/useLenis'
 
 type Line =
   | { id: number; kind: 'plain'; html: string }
   | { id: number; kind: 'out'; html: string }
 
-const escHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const escHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const stripHtml = (html: string) => {
   const tmp = document.createElement('div')
   tmp.innerHTML = html
@@ -16,13 +19,56 @@ const timestamp = () => {
   return [now.getHours(), now.getMinutes(), now.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':')
 }
 
+/** A clickable suggestion. Clicks are delegated from the output (see onOutputClick). */
+const chip = (cmd: string, label = cmd) => `<button type="button" class="t-chip" data-cmd="${escHtml(cmd)}">${escHtml(label)}</button>`
+const chips = (cmds: string[]) => cmds.map((c) => chip(c)).join(' ')
+const link = (href: string, text: string) =>
+  `<a class="t-link" href="${escHtml(href)}" target="_blank" rel="noopener noreferrer">${escHtml(text)}</a>`
+
+/** Commands handled in code rather than as static KB text. */
+const BUILTINS = ['help', 'clear', 'exit', 'quit', 'history', 'date', 'open', 'goto', 'cd', 'search', 'theme']
+/** Commands that take an argument, and the values to complete for it. */
+const ARG_VALUES: Record<string, string[]> = {
+  open: OPEN_TARGETS,
+  goto: SECTION_IDS,
+  cd: SECTION_IDS,
+  theme: ['light', 'dark'],
+  help: COMMANDS.map((c) => c.name).filter((n) => !n.startsWith('<')),
+}
+
+const HISTORY_KEY = 'udit-term-history'
+const HISTORY_MAX = 50
+/** Oldest lines are dropped past this, so a long session can't grow the DOM without bound. */
+const MAX_LINES = 250
+
+const loadHistory = (): string[] => {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(HISTORY_KEY) ?? '[]')
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, HISTORY_MAX) : []
+  } catch {
+    return [] // storage blocked or corrupt: start empty
+  }
+}
+const saveHistory = (h: string[]) => {
+  try {
+    sessionStorage.setItem(HISTORY_KEY, JSON.stringify(h))
+  } catch {
+    /* storage unavailable: history just isn't kept across reloads */
+  }
+}
+
+const COMMAND_NAMES = Array.from(new Set([...Object.keys(KB), ...BUILTINS])).filter((k) => !k.startsWith('_')).sort()
+
 export function Terminal() {
+  const lenis = useLenis()
   const [open, setOpen] = useState(false)
   const [lines, setLines] = useState<Line[]>([])
   const [input, setInput] = useState('')
   const [acItems, setAcItems] = useState<string[]>([])
   const [acIdx, setAcIdx] = useState(-1)
   const [height, setHeight] = useState<number | null>(null)
+  const [chat, setChat] = useState(false)
+  const [copied, setCopied] = useState<number | 'all' | null>(null)
 
   const outputRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -31,16 +77,31 @@ export function Terminal() {
   const idRef = useRef(0)
   const booted = useRef(false)
   const chatMode = useRef(false)
-  const history = useRef<string[]>([])
+  const history = useRef<string[]>(loadHistory())
   const hIdx = useRef(-1)
+  /** What was typed before ↑ started browsing history, restored by ↓. */
+  const draft = useRef('')
+  const copyTimer = useRef(0)
+  /* Lets runCmd re-enter itself (aliases, chat fall-through) without a stale
+     closure; kept current in an effect below. */
+  const runCmdRef = useRef<(raw: string) => void>(() => {})
 
-  const nextId = () => ++idRef.current
-  const print = useCallback((html: string) => setLines((l) => [...l, { id: nextId(), kind: 'plain', html }]), [])
-  const printOut = useCallback((html: string) => setLines((l) => [...l, { id: nextId(), kind: 'out', html }]), [])
+  const push = useCallback((kind: Line['kind'], html: string) => {
+    setLines((l) => {
+      const next = [...l, { id: ++idRef.current, kind, html }]
+      return next.length > MAX_LINES ? next.slice(next.length - MAX_LINES) : next
+    })
+  }, [])
+  const print = useCallback((html: string) => push('plain', html), [push])
+  const printOut = useCallback((html: string) => push('out', html), [push])
   const hideAc = useCallback(() => {
     setAcItems([])
     setAcIdx(-1)
   }, [])
+  const setChatMode = (on: boolean) => {
+    chatMode.current = on
+    setChat(on)
+  }
 
   /* Closed, the panel is only faded and made click-through (opacity +
      pointer-events), so its buttons and input stayed in the Tab order while
@@ -110,6 +171,8 @@ export function Terminal() {
     }
   }, [lines])
 
+  useEffect(() => () => window.clearTimeout(copyTimer.current), [])
+
   const openPanel = useCallback(() => {
     setOpen(true)
     if (!booted.current) {
@@ -117,6 +180,8 @@ export function Terminal() {
       const date = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
       print(`<span class="t-sys">▸ portfolio terminal · ${date}</span>`)
       print(`<span class="t-sys">type <span class="t-hi">help</span> · tab autocomplete · ↑↓ history · \` toggle</span>`)
+      // Tappable starters: phones have no Tab key, and a blank prompt is hard to start from.
+      print(`<span class="t-sys">try</span> ${chips(['about', 'projects', 'search react', 'chat'])}`)
     }
     setTimeout(() => inputRef.current?.focus(), 120)
   }, [print])
@@ -129,40 +194,88 @@ export function Terminal() {
     hideAc()
   }, [hideAc])
 
+  const notFound = useCallback(
+    (cmd: string) => {
+      const near = didYouMean(cmd.split(/\s+/)[0], COMMAND_NAMES)
+      print(
+        `<span class="t-err">✗ command not found: '${escHtml(cmd)}'</span>` +
+          (near.length ? ` <span class="t-sys">did you mean</span> ${chips(near)}` : ` <span class="t-sys">type</span> ${chip('help')}`),
+      )
+    },
+    [print],
+  )
+
+  const answerChat = useCallback(
+    (q: string): boolean => {
+      const match = CHAT_FAQ.find((f) => f.q.test(q))
+      if (match) printOut(match.a)
+      return !!match
+    },
+    [printOut],
+  )
+
   const runCmd = useCallback(
-    (rawInput: string) => {
-      const raw = rawInput.trim()
-      const cmd = raw.toLowerCase()
-      if (!cmd) return
-      history.current.unshift(raw)
+    (rawInput: string): void => {
+      let raw = rawInput.trim()
+      if (!raw) return
+
+      // `!!` repeats the previous command, like a shell.
+      if (raw === '!!') {
+        const prev = history.current[0]
+        if (!prev) return print(`<span class="t-err">✗ no previous command</span>`)
+        raw = prev
+      }
+
+      const h = history.current
+      if (h[0] !== raw) {
+        h.unshift(raw)
+        if (h.length > HISTORY_MAX) h.length = HISTORY_MAX
+        saveHistory(h)
+      }
       hIdx.current = -1
+      draft.current = ''
       hideAc()
-      print(`<span class="t-ts">${timestamp()}</span><span class="t-prompt">$</span>&nbsp;<span class="t-cmd">${escHtml(raw)}</span>`)
+      print(
+        `<span class="t-ts">${timestamp()}</span><span class="t-prompt">${chatMode.current ? 'chat ›' : '$'}</span>&nbsp;<span class="t-cmd">${escHtml(raw)}</span>`,
+      )
+
+      const cmd = raw.toLowerCase()
+      const [head, ...rest] = cmd.split(/\s+/)
+      const arg = rest.join(' ')
+
+      // Own-property lookups only: a bare `KB[cmd]` also resolves inherited
+      // members, so `constructor` / `__proto__` returned a function/object.
+      const lookup = (k: string): string | undefined => (Object.prototype.hasOwnProperty.call(KB, k) ? KB[k] : undefined)
 
       if (chatMode.current) {
         if (cmd === 'exit' || cmd === 'quit') {
-          chatMode.current = false
-          print(`<span class="t-sys">← returned to terminal mode</span>`)
-          return
+          setChatMode(false)
+          return print(`<span class="t-sys">← returned to terminal mode</span>`)
         }
-        const match = CHAT_FAQ.find((f) => f.q.test(raw))
-        printOut(
-          match
-            ? match.a
-            : `I answer questions about Udit's skills, projects, research, education, and availability. Try something specific, or type <span class="t-hi">exit</span> to return.`,
+        if (cmd === 'clear') return setLines([])
+        if (cmd === 'help') {
+          return printOut(
+            `Ask about Udit's skills, projects, research, education, experience, or availability.\nCommands still work here too. Type ${chip('exit')} to leave chat.\n\n<span class="t-sys">try</span> ${chips(['what are his skills?', 'tell me about prepwise', 'is he available?'])}`,
+          )
+        }
+        if (answerChat(raw)) return
+        // An exact command name still runs, so chat mode never traps you.
+        if (lookup(cmd) !== undefined && !cmd.includes(' ')) {
+          setChatMode(false)
+          return runCmdRef.current(raw)
+        }
+        return printOut(
+          `I don't have an answer for that yet. I answer questions about Udit's skills, projects, research, education, and availability.\n\n<span class="t-sys">try</span> ${chips(['skills', 'projects', 'research', 'contact'])} <span class="t-sys">or</span> ${chip('exit')}`,
         )
-        return
       }
 
       if (cmd === 'clear') return setLines([])
       if (cmd === 'exit' || cmd === 'quit') return closePanel()
       if (cmd === 'history') {
+        const past = h.slice(1)
         return printOut(
-          history.current.length > 1
-            ? history.current
-                .slice(1)
-                .map((h, i) => `<span class="t-hi">${String(i + 1).padStart(3)}</span>  ${escHtml(h)}`)
-                .join('\n')
+          past.length
+            ? past.map((x, i) => `<span class="t-hi">${String(i + 1).padStart(3)}</span>  ${chip(x)}`).join('\n') + `\n\n<span class="t-sys">click to re-run · !! repeats the last command</span>`
             : '(no history yet)',
         )
       }
@@ -172,87 +285,209 @@ export function Terminal() {
         )
       }
 
-      // Own-property lookups only: a bare `KB[cmd]` also resolves inherited
-      // members, so `constructor` / `__proto__` returned a function/object and
-      // threw on `.startsWith` below.
-      const lookup = (k: string): string | undefined =>
-        Object.prototype.hasOwnProperty.call(KB, k) ? KB[k] : undefined
+      if (head === 'help' && arg) {
+        const info = COMMANDS.find((c) => c.name === arg || c.aliases?.includes(arg))
+        if (info) {
+          return printOut(
+            `<span class="t-hi">${escHtml(info.usage ?? info.name)}</span>\n  ${escHtml(info.desc)}` +
+              (info.aliases?.length ? `\n  aliases: ${escHtml(info.aliases.join(', '))}` : '') +
+              (info.args?.length ? `\n  options: ${chips(info.args.map((a) => `${info.name} ${a}`))}` : ''),
+          )
+        }
+        if (PROJECT_KEYS.includes(arg)) return printOut(`<span class="t-hi">${escHtml(arg)}</span>\n  Shows the project's details. Try ${chip(arg)} or ${chip(`open ${arg}`)}`)
+        return notFound(arg)
+      }
+
+      if (head === 'open') {
+        if (!arg) return printOut(`Usage: open &lt;target&gt;\n  ${chips(OPEN_TARGETS.map((t) => `open ${t}`))}`)
+        const project = PROJECTS.find((_, i) => PROJECT_KEYS[i] === arg)
+        const url =
+          arg === 'github' ? 'https://github.com/Udit013'
+          : arg === 'linkedin' ? 'https://linkedin.com/in/udit013'
+          : arg === 'resume' ? '/resume.pdf'
+          : arg === 'email' ? 'mailto:agarwaludit13@gmail.com'
+          : project ? (project.live ?? project.repo)
+          : undefined
+        if (!url) {
+          const near = didYouMean(arg, OPEN_TARGETS)
+          return print(`<span class="t-err">✗ unknown target: '${escHtml(arg)}'</span> ` + (near.length ? `<span class="t-sys">did you mean</span> ${chips(near.map((n) => `open ${n}`))}` : chip('open')))
+        }
+        printOut(`Opening → ${link(url, url.replace(/^mailto:/, ''))}`)
+        // Opened synchronously, inside the user's keypress or click: a delayed
+        // window.open is treated as an unrequested popup and blocked by Safari.
+        if (url.startsWith('mailto:')) window.location.href = url
+        else window.open(url, '_blank', 'noopener,noreferrer')
+        return
+      }
+
+      if (head === 'goto' || head === 'cd') {
+        const id = arg === '~' || arg === '/' || arg === 'top' ? 'home' : arg
+        if (!id) return printOut(`Usage: goto &lt;section&gt;\n  ${chips(SECTION_IDS.map((s) => `goto ${s}`))}`)
+        if (!SECTION_IDS.includes(id)) {
+          const near = didYouMean(id, SECTION_IDS)
+          return print(`<span class="t-err">✗ no section '${escHtml(id)}'</span> ${chips((near.length ? near : SECTION_IDS).map((s) => `goto ${s}`))}`)
+        }
+        printOut(`→ ${escHtml(id)}`)
+        closePanel()
+        scrollToId(lenis, id)
+        return
+      }
+
+      if (head === 'theme') {
+        const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
+        const want = arg || (current === 'dark' ? 'light' : 'dark')
+        if (want !== 'light' && want !== 'dark') return print(`<span class="t-err">✗ unknown theme '${escHtml(want)}'</span> ${chips(['theme light', 'theme dark'])}`)
+        // Go through the site's own toggle so its state and saved preference stay in sync.
+        if (want !== current) document.querySelector<HTMLButtonElement>('[aria-label="Toggle color theme"]')?.click()
+        return printOut(want === current ? `Already using the ${want} theme.` : `Switched to the ${want} theme.`)
+      }
+
+      if (head === 'search') {
+        if (arg.length < 2) return printOut(`Usage: search &lt;term&gt;, e.g. ${chips(['search react', 'search rag', 'search security'])}`)
+        // Match at word starts, so "rag" finds RAG but not "storage".
+        const re = new RegExp(`(^|[^a-z0-9])${arg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i')
+        const has = (s: string) => re.test(s)
+        const projects = PROJECTS.map((p, i) => ({ p, key: PROJECT_KEYS[i] })).filter(({ p }) =>
+          [p.title, p.desc, ...p.chips, ...(p.study?.highlights ?? [])].some(has),
+        )
+        const skills = SKILL_CATEGORIES.flatMap((c) => c.groups.flatMap((g) => g.skills.filter(has).map((s) => `${s} <span class="t-sys">(${escHtml(g.label)})</span>`)))
+        if (!projects.length && !skills.length) return printOut(`No projects or skills match '${escHtml(arg)}'. Try ${chips(['projects', 'skills', 'chat'])}`)
+        const parts: string[] = []
+        if (projects.length) parts.push(`<span class="t-hi">Projects (${projects.length})</span>\n` + projects.map(({ p, key }) => `  ${chip(key)}  ${escHtml(p.title.split(' - ')[1] ?? p.title)}`).join('\n'))
+        if (skills.length) parts.push(`<span class="t-hi">Skills (${skills.length})</span>\n  ` + skills.slice(0, 20).join('\n  ') + (skills.length > 20 ? `\n  …and ${skills.length - 20} more` : ''))
+        return printOut(parts.join('\n\n'))
+      }
+
+      // Static commands and aliases (an alias's value is another command's name).
       const alias = lookup(cmd)
       const key = alias && lookup(alias) ? alias : cmd
       const res = lookup(key) ?? lookup(cmd)
 
       if (!res) {
-        print(`<span class="t-err">✗ command not found: '${escHtml(cmd)}' · type <span class="t-hi">help</span></span>`)
-      } else if (res.startsWith('__open__')) {
-        const url = res.slice(8)
-        printOut(`Opening → <a class="t-link" href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`)
-        setTimeout(() => window.open(url, '_blank', 'noopener,noreferrer'), 500)
-      } else if (res === '__chat__') {
-        chatMode.current = true
-        print(`<span class="t-sys">💬 chat mode · ask anything about Udit · type <span class="t-hi">exit</span> to return</span>`)
-      } else {
-        printOut(res)
+        // A question typed at the prompt gets answered instead of rejected.
+        if (looksLikeQuestion(raw) && answerChat(raw)) {
+          return print(`<span class="t-sys">answered from chat · type</span> ${chip('chat')} <span class="t-sys">to keep asking</span>`)
+        }
+        return notFound(cmd)
       }
+      if (res.startsWith('__open__')) return runCmdRef.current(`open ${key}`)
+      if (res === '__chat__') {
+        setChatMode(true)
+        return print(`<span class="t-sys">💬 chat mode · ask anything about Udit · type</span> ${chip('help')} <span class="t-sys">or</span> ${chip('exit')}`)
+      }
+      printOut(res)
     },
-    [print, printOut, hideAc, closePanel],
+    [print, printOut, hideAc, closePanel, notFound, answerChat, lenis],
   )
+  useEffect(() => {
+    runCmdRef.current = runCmd
+  }, [runCmd])
 
-  /* Autocomplete suggestions as the user types */
+  /* Suggestions for what's typed: command names, or the argument of a
+     command that takes one ("open pre" → "open prepwise"). */
+  const suggestionsFor = useCallback((value: string): string[] => {
+    if (chatMode.current) return []
+    const v = value.toLowerCase().replace(/^\s+/, '')
+    if (!v) return []
+    const sp = v.indexOf(' ')
+    if (sp === -1) return rankCompletions(v, COMMAND_NAMES)
+    const head = v.slice(0, sp)
+    const values = ARG_VALUES[head]
+    if (!values) return []
+    return rankCompletions(v.slice(sp + 1).trimStart() || ' ', values.map((x) => x)).map((x) => `${head} ${x}`)
+      .concat(v.endsWith(' ') ? values.slice(0, 8).map((x) => `${head} ${x}`) : [])
+      .filter((x, i, a) => a.indexOf(x) === i)
+      .slice(0, 8)
+  }, [])
+
   const onInputChange = (value: string) => {
     setInput(value)
-    const v = value.toLowerCase().trim()
-    if (!v) return hideAc()
-    const matches = Object.keys(KB)
-      .filter((k) => k.startsWith(v) && k !== v && !k.startsWith('_'))
-      .slice(0, 6)
-    setAcItems(matches.length > 1 ? matches : [])
+    hIdx.current = -1
+    setAcItems(suggestionsFor(value))
+    setAcIdx(-1)
+  }
+
+  const accept = (value: string) => {
+    // A command that takes an argument gets a trailing space and its options.
+    const next = ARG_VALUES[value] ? `${value} ` : value
+    setInput(next)
+    setAcItems(suggestionsFor(next))
     setAcIdx(-1)
   }
 
   const onInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const acOpen = acItems.length > 0
     if (e.key === 'Enter') {
-      const v = input
+      e.preventDefault()
+      const v = acOpen && acIdx >= 0 ? acItems[acIdx] : input
       setInput('')
       hideAc()
       runCmd(v)
-    } else if (e.key === 'ArrowUp') {
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault()
-      if (acItems.length) {
-        const i = Math.max(acIdx - 1, 0)
-        setAcIdx(i)
-        setInput(acItems[i] ?? input)
-      } else {
-        hIdx.current = Math.min(hIdx.current + 1, history.current.length - 1)
-        setInput(history.current[hIdx.current] ?? '')
+      const up = e.key === 'ArrowUp'
+      if (acOpen) {
+        const n = acItems.length
+        setAcIdx((i) => (up ? (i <= 0 ? n - 1 : i - 1) : (i + 1) % n))
+        return
       }
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      if (acItems.length) {
-        const i = Math.min(acIdx + 1, acItems.length - 1)
-        setAcIdx(i)
-        setInput(acItems[i] ?? input)
-      } else {
-        hIdx.current = Math.max(hIdx.current - 1, -1)
-        setInput(hIdx.current < 0 ? '' : history.current[hIdx.current])
-      }
+      const h = history.current
+      if (!h.length) return
+      if (hIdx.current === -1 && up) draft.current = input
+      hIdx.current = up ? Math.min(hIdx.current + 1, h.length - 1) : Math.max(hIdx.current - 1, -1)
+      setInput(hIdx.current < 0 ? draft.current : h[hIdx.current])
     } else if (e.key === 'Tab') {
+      // Completion, not focus: the panel's focus trap skips handled Tabs.
+      if (!input.trim() && !acOpen) return
       e.preventDefault()
-      const v = input.toLowerCase().trim()
-      if (acItems.length > 0) {
-        setInput(acItems[acIdx >= 0 ? acIdx : 0])
-        hideAc()
-      } else {
-        const m = Object.keys(KB).find((k) => k.startsWith(v) && v.length > 0 && !k.startsWith('_'))
-        if (m) setInput(m)
+      if (acOpen && acIdx >= 0) return accept(acItems[acIdx])
+      const candidates = acOpen ? acItems : suggestionsFor(input)
+      if (candidates.length === 1) return accept(candidates[0])
+      const prefix = commonPrefix(candidates.filter((c) => c.startsWith(input.toLowerCase())))
+      if (prefix.length > input.length) return onInputChange(prefix)
+      if (candidates.length) {
+        // Nothing more to complete: step through the options instead.
+        setAcItems(candidates)
+        setAcIdx((i) => (e.shiftKey ? (i <= 0 ? candidates.length - 1 : i - 1) : (i + 1) % candidates.length))
       }
     } else if (e.key === 'Escape') {
-      hideAc()
+      if (acOpen) {
+        // First Escape closes the suggestions; only the next one closes the panel.
+        e.preventDefault()
+        e.stopPropagation()
+        hideAc()
+      }
+    } else if (e.ctrlKey && !e.metaKey && !e.altKey) {
+      const k = e.key.toLowerCase()
+      if (k === 'l') {
+        e.preventDefault()
+        setLines([])
+      } else if (k === 'u') {
+        e.preventDefault()
+        onInputChange('')
+      } else if (k === 'c' && !window.getSelection()?.toString()) {
+        // Cancel the line, unless the user is copying selected text.
+        e.preventDefault()
+        if (input) print(`<span class="t-prompt">$</span>&nbsp;<span class="t-cmd">${escHtml(input)}</span><span class="t-sys">^C</span>`)
+        onInputChange('')
+      }
     }
+  }
+
+  /* Delegated clicks on suggestion chips rendered inside the output. */
+  const onOutputClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button.t-chip')
+    if (!btn?.dataset.cmd) return
+    runCmd(btn.dataset.cmd)
+    inputRef.current?.focus()
   }
 
   /* ` / ~ global hotkey + Escape to close + focus trap while open */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Keys the input already handled (Tab completion, Escape closing the
+      // suggestions) must not also move focus or close the panel.
+      if (e.defaultPrevented) return
       const tag = document.activeElement?.tagName
       const editable = tag === 'INPUT' || tag === 'TEXTAREA'
       if ((e.key === '`' || e.key === '~') && !editable) {
@@ -305,10 +540,22 @@ export function Terminal() {
     window.addEventListener('mouseup', onUp)
   }
 
-  const copyAll = () => {
-    const text = lines.map((l) => stripHtml(l.html)).join('\n')
-    navigator.clipboard?.writeText(text)
+  const copy = (text: string, which: number | 'all') => {
+    navigator.clipboard?.writeText(text).then(
+      () => {
+        setCopied(which)
+        window.clearTimeout(copyTimer.current)
+        copyTimer.current = window.setTimeout(() => setCopied(null), 1500)
+      },
+      () => {
+        /* clipboard blocked: leave the label as is */
+      },
+    )
   }
+  const copyAll = () => copy(lines.map((l) => stripHtml(l.html)).join('\n'), 'all')
+
+  const acId = (i: number) => `term-ac-${i}`
+  const placeholder = useMemo(() => (chat ? 'ask about Udit… (exit to leave)' : "type 'help'…"), [chat])
 
   return (
     <>
@@ -337,14 +584,19 @@ export function Terminal() {
         <div className="term-resize-handle" aria-hidden="true" onMouseDown={onResizeStart} />
         <div className="term-titlebar">
           <span className="term-title" aria-hidden="true">
-            portfolio@udit
+            {chat ? 'portfolio@udit — chat' : 'portfolio@udit'}
           </span>
           <div className="term-toolbar">
             <button className="term-action-btn term-btn-clear" data-tip="Clear terminal" aria-label="Clear terminal output" onClick={() => setLines([])}>
               ⌫
             </button>
-            <button className="term-action-btn term-btn-copy" data-tip="Copy all output" aria-label="Copy all terminal output" onClick={copyAll}>
-              ⧉
+            <button
+              className="term-action-btn term-btn-copy"
+              data-tip={copied === 'all' ? 'Copied' : 'Copy all output'}
+              aria-label={copied === 'all' ? 'Copied all terminal output' : 'Copy all terminal output'}
+              onClick={copyAll}
+            >
+              {copied === 'all' ? '✓' : '⧉'}
             </button>
             <button className="term-close" data-tip="Close" aria-label="Close terminal" type="button" onClick={closePanel}>
               ×
@@ -352,7 +604,7 @@ export function Terminal() {
           </div>
         </div>
 
-        <div className="term-output" ref={outputRef} role="log" aria-live="polite" aria-label="Terminal output">
+        <div className="term-output" ref={outputRef} role="log" aria-live="polite" aria-label="Terminal output" onClick={onOutputClick}>
           {lines.map((line) =>
             line.kind === 'plain' ? (
               <div key={line.id} style={{ animation: 'tFadeUp .16s ease forwards', marginBottom: 2 }} dangerouslySetInnerHTML={{ __html: line.html }} />
@@ -360,8 +612,8 @@ export function Terminal() {
               <div key={line.id} style={{ animation: 'tFadeUp .16s ease forwards' }}>
                 <span className="t-out">
                   <span dangerouslySetInnerHTML={{ __html: line.html }} />
-                  <button className="t-copy-btn" aria-label="Copy output" onClick={() => navigator.clipboard?.writeText(stripHtml(line.html))}>
-                    ⧉ copy
+                  <button className="t-copy-btn" aria-label={copied === line.id ? 'Copied' : 'Copy output'} onClick={() => copy(stripHtml(line.html), line.id)}>
+                    {copied === line.id ? '✓ copied' : '⧉ copy'}
                   </button>
                 </span>
               </div>
@@ -370,8 +622,8 @@ export function Terminal() {
         </div>
 
         <div className="term-inputbar" style={{ position: 'relative' }}>
-          <span className="term-prompt-label" aria-hidden="true">
-            $&nbsp;
+          <span className={`term-prompt-label${chat ? ' is-chat' : ''}`} aria-hidden="true">
+            {chat ? 'chat ›' : '$'}&nbsp;
           </span>
           <input
             ref={inputRef}
@@ -379,34 +631,45 @@ export function Terminal() {
             id="term-input"
             name="terminal-command"
             autoComplete="off"
+            autoCapitalize="off"
+            autoCorrect="off"
             spellCheck={false}
-            placeholder="type 'help'…"
+            enterKeyHint="send"
+            placeholder={placeholder}
             aria-label="Terminal input"
+            aria-describedby="term-mode"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={acItems.length > 0}
+            aria-controls="term-ac"
+            aria-activedescendant={acIdx >= 0 ? acId(acIdx) : undefined}
             value={input}
             onChange={(e) => onInputChange(e.target.value)}
             onKeyDown={onInputKeyDown}
           />
           <span className="term-cursor" aria-hidden="true" />
-          {acItems.length > 0 && (
-            <div className="term-autocomplete visible" role="listbox">
-              {acItems.map((m, i) => (
-                <div
-                  key={m}
-                  className={`term-ac-item${i === acIdx ? ' ac-active' : ''}`}
-                  role="option"
-                  aria-selected={i === acIdx}
-                  onMouseDown={(e) => {
-                    e.preventDefault()
-                    setInput(m)
-                    hideAc()
-                    inputRef.current?.focus()
-                  }}
-                >
-                  {m}
-                </div>
-              ))}
-            </div>
-          )}
+          {/* The mode is announced as a description so the field keeps one stable name. */}
+          <span id="term-mode" className="sr-only">
+            {chat ? 'Chat mode: ask a question about Udit, or type exit to leave.' : 'Command mode: type help for commands. Tab completes.'}
+          </span>
+          <div id="term-ac" className={`term-autocomplete${acItems.length ? ' visible' : ''}`} role="listbox" aria-label="Suggestions">
+            {acItems.map((m, i) => (
+              <div
+                key={m}
+                id={acId(i)}
+                className={`term-ac-item${i === acIdx ? ' ac-active' : ''}`}
+                role="option"
+                aria-selected={i === acIdx}
+                onMouseDown={(e) => {
+                  e.preventDefault()
+                  accept(m)
+                  inputRef.current?.focus()
+                }}
+              >
+                {m}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </>

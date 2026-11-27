@@ -29,7 +29,7 @@ test('no WCAG A/AA violations — light theme', async ({ ready }) => {
 
 test('no WCAG A/AA violations — terminal open', async ({ ready }) => {
   await ready.getByRole('button', { name: /Open terminal/ }).click()
-  await ready.getByRole('textbox', { name: 'Terminal input' }).fill('help')
+  await ready.getByRole('combobox', { name: 'Terminal input' }).fill('help')
   await ready.keyboard.press('Enter')
   expect(await audit(ready)).toEqual([])
 })

@@ -72,7 +72,7 @@ test.describe('project case-study drawer', () => {
 test.describe('terminal', () => {
   test('runs commands and renders real links', async ({ ready, errors }) => {
     await ready.getByRole('button', { name: /Open terminal/ }).click()
-    const input = ready.getByRole('textbox', { name: 'Terminal input' })
+    const input = ready.getByRole('combobox', { name: 'Terminal input' })
     await expect(input).toBeFocused()
 
     await input.fill('projects')
@@ -90,7 +90,7 @@ test.describe('terminal', () => {
 
   test('escapes user input instead of rendering it as HTML', async ({ ready }) => {
     await ready.getByRole('button', { name: /Open terminal/ }).click()
-    const input = ready.getByRole('textbox', { name: 'Terminal input' })
+    const input = ready.getByRole('combobox', { name: 'Terminal input' })
     await input.fill('<img src=x onerror="window.__pwned=1">')
     await input.press('Enter')
     const out = ready.getByRole('log', { name: 'Terminal output' })
@@ -102,7 +102,7 @@ test.describe('terminal', () => {
   test('closes with Escape and returns focus to the toggle', async ({ ready }) => {
     const toggle = ready.getByRole('button', { name: /Open terminal/ })
     await toggle.click()
-    await expect(ready.getByRole('textbox', { name: 'Terminal input' })).toBeFocused()
+    await expect(ready.getByRole('combobox', { name: 'Terminal input' })).toBeFocused()
     await ready.keyboard.press('Escape')
     await expect(ready.getByRole('button', { name: /terminal/i }).first()).toBeFocused()
   })

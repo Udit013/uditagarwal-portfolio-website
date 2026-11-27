@@ -7,14 +7,14 @@
  * are generated from PROJECTS in content.ts, so the terminal can't drift from
  * the project cards and case-study drawers.
  */
-import { PROJECTS, SHOW_EXPERIENCE, type Project } from './content'
+import { PROJECTS, SECTION_IDS, SHOW_EXPERIENCE, type Project } from './content'
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const link = (href: string, text: string) =>
   `<a class="t-link" href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`
 
 /** First word of the name: "SnapCast Studio - …" → command "snapcast" */
-const projectKey = (p: Project) => p.title.split(' - ')[0].trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, '')
+export const projectKey = (p: Project) => p.title.split(' - ')[0].trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, '')
 
 function projectDetail(p: Project): string {
   const [name, subtitle] = p.title.split(' - ')
@@ -79,26 +79,60 @@ const CURRENT_ROLES = SHOW_EXPERIENCE
 
 const PROJECT_COMMANDS: Record<string, string> = Object.fromEntries(PROJECTS.map((p) => [projectKey(p), projectDetail(p)]))
 
+/* ── Command registry ──
+   One list drives `help`, `help <command>`, autocomplete, and "did you mean"
+   suggestions, so they can't drift apart. `args` lists completable values. */
+export interface CommandInfo {
+  name: string
+  desc: string
+  group: 'Explore' | 'Projects' | 'Open & navigate' | 'Terminal'
+  usage?: string
+  aliases?: string[]
+  args?: string[]
+}
+
+export const PROJECT_KEYS = PROJECTS.map(projectKey)
+export const OPEN_TARGETS = ['github', 'linkedin', 'resume', 'email', ...PROJECT_KEYS]
+
+export const COMMANDS: CommandInfo[] = [
+  { name: 'about', desc: 'Who is Udit', group: 'Explore', aliases: ['whoami'] },
+  { name: 'skills', desc: 'Full tech stack', group: 'Explore', aliases: ['stack'] },
+  ...(SHOW_EXPERIENCE ? [{ name: 'experience', desc: 'Work history', group: 'Explore' as const, aliases: ['work'] }] : []),
+  { name: 'education', desc: 'Academic background', group: 'Explore' },
+  { name: 'research', desc: 'IEEE publication & AI/ML', group: 'Explore', aliases: ['ai', 'ml', 'pub'] },
+  { name: 'certifications', desc: 'Oracle, DeepLearning.AI & AWS Academy', group: 'Explore', aliases: ['certs'] },
+  { name: 'contact', desc: 'How to reach Udit', group: 'Explore' },
+  { name: 'now', desc: 'What Udit is currently doing', group: 'Explore' },
+  { name: 'chat', desc: 'Ask questions in plain English', group: 'Explore' },
+  { name: 'projects', desc: 'Flagship projects', group: 'Projects', aliases: ['ls'] },
+  { name: '<project>', desc: `Project details: ${PROJECT_KEYS.join(', ')}`, group: 'Projects' },
+  { name: 'search', usage: 'search <term>', desc: 'Find projects and skills, e.g. search react', group: 'Projects' },
+  { name: 'open', usage: 'open <target>', desc: 'Open a link: github, linkedin, resume, email, or a project', group: 'Open & navigate', args: OPEN_TARGETS },
+  { name: 'goto', usage: 'goto <section>', desc: 'Scroll to a section of the page', group: 'Open & navigate', aliases: ['cd'], args: SECTION_IDS },
+  { name: 'theme', usage: 'theme [light|dark]', desc: 'Switch the colour theme', group: 'Open & navigate', args: ['light', 'dark'] },
+  { name: 'github', desc: 'Open GitHub', group: 'Open & navigate' },
+  { name: 'linkedin', desc: 'Open LinkedIn', group: 'Open & navigate' },
+  { name: 'resume', desc: 'Open résumé PDF', group: 'Open & navigate' },
+  { name: 'help', usage: 'help [command]', desc: 'List commands, or explain one', group: 'Terminal' },
+  { name: 'history', desc: 'Show command history (!! repeats the last)', group: 'Terminal' },
+  { name: 'date', desc: 'Show current date and time', group: 'Terminal' },
+  { name: 'clear', desc: 'Clear output (Ctrl+L)', group: 'Terminal' },
+  { name: 'exit', desc: 'Close the terminal (or leave chat mode)', group: 'Terminal', aliases: ['quit'] },
+]
+
+const GROUP_ORDER: CommandInfo['group'][] = ['Explore', 'Projects', 'Open & navigate', 'Terminal']
+const helpText = () => {
+  const width = Math.max(...COMMANDS.map((c) => (c.usage ?? c.name).length)) + 2
+  const rows = GROUP_ORDER.map((g) => {
+    const cmds = COMMANDS.filter((c) => c.group === g)
+    return `<span class="t-sys">${esc(g)}</span>\n` + cmds.map((c) => `  <span class="t-hi">${esc((c.usage ?? c.name).padEnd(width))}</span>${esc(c.desc)}`).join('\n')
+  })
+  return `<span class="t-sys">Portfolio Terminal  ·  Commands</span>\n\n${rows.join('\n\n')}\n\n<span class="t-sys">Tab completes · ↑↓ history · Esc closes suggestions · Ctrl+L clears · \` toggles</span>`
+}
+
 export const KB: Record<string, string> = {
-  help: `<span class="t-sys">Portfolio Terminal  ·  Commands:</span>
-─────────────────────────────────────────────
-<span class="t-hi">about</span>          Who is Udit
-<span class="t-hi">skills</span>         Full tech stack
-${SHOW_EXPERIENCE ? '<span class="t-hi">experience</span>     Work history\n' : ''}<span class="t-hi">projects</span>       Flagship projects
-<span class="t-hi">&lt;project&gt;</span>      Details, e.g. <span class="t-hi">prepwise</span> · <span class="t-hi">cipherwatch</span>
-<span class="t-hi">education</span>      Academic background
-<span class="t-hi">research</span>       IEEE publication &amp; AI/ML
-<span class="t-hi">certifications</span> Oracle, DeepLearning.AI &amp; AWS Academy
-<span class="t-hi">contact</span>        How to reach Udit
-<span class="t-hi">now</span>            What Udit is currently doing
-<span class="t-hi">github</span>         Open GitHub
-<span class="t-hi">resume</span>         Open resume PDF
-<span class="t-hi">linkedin</span>       Open LinkedIn
-<span class="t-hi">chat</span>           Ask me anything
-<span class="t-hi">history</span>        Show command history
-<span class="t-hi">date</span>           Show current date/time
-<span class="t-hi">clear</span>          Clear output
-<span class="t-sys">Tip: press \` to toggle  ·  Tab autocompletes  ·  ↑↓ history</span>`,
+  help: helpText(),
+
 
   about: `<span class="t-hi">Udit Agarwal</span>  ·  Software Engineer &amp; AI/ML Researcher
 
@@ -222,17 +256,17 @@ export const CHAT_FAQ: { q: RegExp; a: string }[] = [
   ...(SHOW_EXPERIENCE
     ? [{ q: /experience|worked|work history|employ|mindfire|heartland|hcn|uits|global health/i, a: 'Senior Consultant at Heartland Community Network (Jun 2026 – present), Consultant at Indiana University UITS (Aug 2025 – present), Software Engineer at the Global Health Impact Project (Jan – Jun 2026), and Software Engineer (Jan 2023 – Jul 2024) after a year as an intern (2022) at Mindfire Solutions. Type <span class="t-hi">experience</span> for details.' }]
     : []),
-  { q: /hire|job|full.?time|intern|open.?to|available|role/i, a: 'Udit is open to full-time SWE, AI/ML, and Data roles. Open to remote, hybrid, and relocation anywhere in the US. Email: agarwaludit13@gmail.com · Phone: +1 (930) 904-4901' },
+  { q: /hire|hiring|\bjobs?\b|full.?time|internship|open.?to|available|\brole|\bapply|applying/i, a: 'Udit is open to full-time SWE, AI/ML, and Data roles. Open to remote, hybrid, and relocation anywhere in the US. Email: agarwaludit13@gmail.com · Phone: +1 (930) 904-4901' },
   { q: /ieee|research|paper|publish|brain.?tumor/i, a: 'Udit co-authored an IEEE paper at ICC-ROBINS 2024 on brain tumor classification: 99.84% accuracy on 7,023 MRI scans with EfficientNetB3. A later audit found train/test leakage in that benchmark; the retrained, deployed model scores 93.44% (89.4% on novel scans). DOI: 10.1109/ICC-ROBINS60238.2024.10533941' },
   { q: /gpa|grade|school|degree|university|master|indiana/i, a: 'MS CS at Indiana University Bloomington, GPA 3.84/4.0, May 2026. B.Tech at KIIT, GPA 8.85/10.0.' },
-  { q: /skill|tech|stack|language|python|react|framework/i, a: 'Python, TypeScript, React, Next.js, Node.js, Fastify, FastAPI, PostgreSQL, PyTorch, TensorFlow, Hugging Face, QLoRA, Gemini API, Ollama, Docker, AWS. Type "skills" for the full list.' },
-  { q: /project|built|app|demo|portfolio/i, a: '7 flagship projects: NeuroClass (agentic MRI research platform built on the IEEE paper), PrepWise (AI voice interviews), Veritome (biomedical RAG + QLoRA), SnapCast Studio (screen recorder and browser-based creative studio), CoreSightIQ (decision intelligence), RxFlow (multi-tenant pharmacy ERP), and CipherWatch (credential exposure ledger). Type "projects" for all, or a project name for details.' },
+  { q: /skill|tech|stack|language|python|react|framework|docker|aws|typescript/i, a: 'Python, TypeScript, React, Next.js, Node.js, Fastify, FastAPI, PostgreSQL, PyTorch, TensorFlow, Hugging Face, QLoRA, Gemini API, Ollama, Docker, AWS. Type "skills" for the full list.' },
+  { q: /project|\bbuilt\b|\bapps?\b|demo|portfolio/i, a: '7 flagship projects: NeuroClass (agentic MRI research platform built on the IEEE paper), PrepWise (AI voice interviews), Veritome (biomedical RAG + QLoRA), SnapCast Studio (screen recorder and browser-based creative studio), CoreSightIQ (decision intelligence), RxFlow (multi-tenant pharmacy ERP), and CipherWatch (credential exposure ledger). Type "projects" for all, or a project name for details.' },
   { q: /contact|email|phone|reach|talk/i, a: 'agarwaludit13@gmail.com · +1 (930) 904-4901 · linkedin.com/in/udit013 · Responds within 24h.' },
   { q: /llm|voice|gemini|vapi|gpt|generative|qlora|fine.?tun|rag|agent/i, a: 'LLM work spans QLoRA/PEFT fine-tuning (Qwen2.5-7B), cited RAG over PubMed with pgvector, LangGraph multi-agent workflows with per-claim citation verification, Gemini API, Ollama, and LLM evaluation with lm-evaluation-harness. Built Veritome, a live biomedical research assistant, and voice interviews on browser-native speech + Gemini.' },
   { q: /data|etl|tableau|airflow|pipeline|analytics|forecast/i, a: 'Strong data engineering & analytics: ETL pipelines, PostgreSQL, forecasting, cohort retention, and A/B testing; see CoreSightIQ, which unifies three analytics products on one core engine with auditable, calibrated metrics (walk-forward backtesting, Brier/ECE).' },
   { q: /location|remote|reloc|where/i, a: 'Based in Bloomington, IN (EST). Open to remote, hybrid, and relocation.' },
   { q: /cert|aws|deeplearning/i, a: 'Certifications: Oracle Certified Foundations Associate - Agentic AI (Oracle University, Sep 2026), Neural Networks and Deep Learning plus Improving Deep Neural Networks (DeepLearning.AI on Coursera, Sep 2023), and AWS Academy Graduate - Introduction to Cloud, Semester 1 (Jul 2023).' },
-  { q: /now|current|exploring/i, a: SHOW_EXPERIENCE
+  { q: /\bnow\b|currently|exploring|working on/i, a: SHOW_EXPERIENCE
       ? 'Currently: Senior Consultant at Heartland Community Network and IT Services Consultant at IU UITS. Exploring LLM agents, real-time voice AI, and cloud-native systems.'
       : 'Currently exploring LLM agents, real-time voice AI, and cloud-native systems.' },
 ]

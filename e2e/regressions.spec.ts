@@ -59,7 +59,7 @@ test('terminal: project commands are generated from the project data', async ({ 
   await input.press('Enter')
   await input.fill('what is snapcast?')
   await input.press('Enter')
-  await expect(out).toContainText('One-Take Video Editor')
+  await expect(out).toContainText('Browser-Based Creative Studio')
 })
 
 test('terminal button never covers the footer links, open or closed', async ({ ready }) => {

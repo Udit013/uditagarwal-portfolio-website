@@ -13,8 +13,8 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const link = (href: string, text: string) =>
   `<a class="t-link" href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`
 
-/** "PrepWise - AI Voice Interview Platform" → command "prepwise" */
-const projectKey = (p: Project) => p.title.split(' - ')[0].trim().toLowerCase().replace(/[^a-z0-9]/g, '')
+/** First word of the name: "SnapCast Studio - …" → command "snapcast" */
+const projectKey = (p: Project) => p.title.split(' - ')[0].trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, '')
 
 function projectDetail(p: Project): string {
   const [name, subtitle] = p.title.split(' - ')
@@ -133,8 +133,8 @@ Email: agarwaludit13@gmail.com  ·  Phone: +1 (930) 904-4901
     3 products, 1 core engine · walk-forward backtesting
 <span class="t-hi">05</span>  RxFlow (Pharmacy ERP)           [Full-Stack] · <a class="t-link" href="https://rx-flow-web.vercel.app" target="_blank" rel="noopener noreferrer">live</a>
     Multi-tenant · 6 regional profiles · 4 tax engines · SSE sync
-<span class="t-hi">06</span>  SnapCast (One-Take Editor)      [Full-Stack] · <a class="t-link" href="https://snapcast-video-sharing.vercel.app" target="_blank" rel="noopener noreferrer">live</a>
-    Next.js · Cloudinary · AI chapters · better-auth
+<span class="t-hi">06</span>  SnapCast Studio (Creative)      [Full-Stack] · <a class="t-link" href="https://snapcast-studio.vercel.app" target="_blank" rel="noopener noreferrer">live</a>
+    Whisper · audio studio · 4-language captions · WebCodecs · $0
 <span class="t-hi">07</span>  CipherWatch (Credential Ledger) [Systems] · <a class="t-link" href="https://cipherwatch-web.vercel.app" target="_blank" rel="noopener noreferrer">live</a>
     HMAC ledger · CI gate · SARIF · 26 credential types
 
@@ -226,7 +226,7 @@ export const CHAT_FAQ: { q: RegExp; a: string }[] = [
   { q: /ieee|research|paper|publish|brain.?tumor/i, a: 'Udit co-authored an IEEE paper at ICC-ROBINS 2024 on brain tumor classification: 99.84% accuracy on 7,023 MRI scans with EfficientNetB3. A later audit found train/test leakage in that benchmark; the retrained, deployed model scores 93.44% (89.4% on novel scans). DOI: 10.1109/ICC-ROBINS60238.2024.10533941' },
   { q: /gpa|grade|school|degree|university|master|indiana/i, a: 'MS CS at Indiana University Bloomington, GPA 3.84/4.0, May 2026. B.Tech at KIIT, GPA 8.85/10.0.' },
   { q: /skill|tech|stack|language|python|react|framework/i, a: 'Python, TypeScript, React, Next.js, Node.js, Fastify, FastAPI, PostgreSQL, PyTorch, TensorFlow, Hugging Face, QLoRA, Gemini API, Ollama, Docker, AWS. Type "skills" for the full list.' },
-  { q: /project|built|app|demo|portfolio/i, a: '7 flagship projects: NeuroClass (agentic MRI research platform built on the IEEE paper), PrepWise (AI voice interviews), Veritome (biomedical RAG + QLoRA), SnapCast (screen recorder and one-take editor), CoreSightIQ (decision intelligence), RxFlow (multi-tenant pharmacy ERP), and CipherWatch (credential exposure ledger). Type "projects" for all, or a project name for details.' },
+  { q: /project|built|app|demo|portfolio/i, a: '7 flagship projects: NeuroClass (agentic MRI research platform built on the IEEE paper), PrepWise (AI voice interviews), Veritome (biomedical RAG + QLoRA), SnapCast Studio (screen recorder and browser-based creative studio), CoreSightIQ (decision intelligence), RxFlow (multi-tenant pharmacy ERP), and CipherWatch (credential exposure ledger). Type "projects" for all, or a project name for details.' },
   { q: /contact|email|phone|reach|talk/i, a: 'agarwaludit13@gmail.com · +1 (930) 904-4901 · linkedin.com/in/udit013 · Responds within 24h.' },
   { q: /llm|voice|gemini|vapi|gpt|generative|qlora|fine.?tun|rag|agent/i, a: 'LLM work spans QLoRA/PEFT fine-tuning (Qwen2.5-7B), cited RAG over PubMed with pgvector, LangGraph multi-agent workflows with per-claim citation verification, Gemini API, Ollama, and LLM evaluation with lm-evaluation-harness. Built Veritome, a live biomedical research assistant, and voice interviews on browser-native speech + Gemini.' },
   { q: /data|etl|tableau|airflow|pipeline|analytics|forecast/i, a: 'Strong data engineering & analytics: ETL pipelines, PostgreSQL, forecasting, cohort retention, and A/B testing; see CoreSightIQ, which unifies three analytics products on one core engine with auditable, calibrated metrics (walk-forward backtesting, Brier/ECE).' },

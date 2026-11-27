@@ -173,11 +173,18 @@ Aug 2020 – May 2024
 
 ---
 
-### SnapCast - Screen Recorder & One-Take Video Editor
-**Live:** [snapcast-video-sharing.vercel.app](https://snapcast-video-sharing.vercel.app)
+### SnapCast Studio - Screen Recorder & Browser-Based Creative Studio
+**Live:** [snapcast-studio.vercel.app](https://snapcast-studio.vercel.app)
 **Code:** [Udit013/screen_recording_sharing_app](https://github.com/Udit013/screen_recording_sharing_app)
-**Stack:** Next.js · React · TypeScript · Neon PostgreSQL · Drizzle ORM · better-auth (Google OAuth) · Cloudinary · Gemini Flash · Whisper (transformers.js / WASM) · WebCodecs · mediabunny · Web Audio API · MediaRecorder / Canvas / Web Speech APIs · IndexedDB · Web Workers · Vitest · GitHub Actions · Vercel
-**Description:** Screen recorder with a one-take editor for developer demos and walkthroughs: record without rehearsing, tighten pauses and delete flubbed sentences from the transcript, then share the edit or export an MP4. Transcription, audio analysis and rendering run in the browser, alongside AI chapters, privacy-controlled sharing and analytics, all on free-tier infrastructure.
+**Stack:** Next.js · React · TypeScript · Neon PostgreSQL · Drizzle ORM · better-auth (Google OAuth) · Cloudinary · Gemini Flash-Lite · Whisper (transformers.js / WASM) · Spleeter (onnxruntime-web) · WebCodecs · mediabunny · LAME (WASM) · Web Audio API / AudioWorklet · MediaRecorder / Canvas / Web Speech APIs · IndexedDB · Web Workers · Vitest · GitHub Actions · Vercel
+**Description:** Screen recorder with a browser-based creative studio for creators and developers: record without rehearsing, tighten pauses and delete flubbed sentences from the transcript, then caption, mix, process and reframe the result. The studio covers:
+- Animated captions in English, Hindi, Sanskrit and Hinglish.
+- An audio studio with automatic pitch correction.
+- Multitrack music and voiceover.
+- Reframing for Reels and YouTube.
+- Media conversion and on-device vocal separation.
+
+Transcription, DSP, ML and rendering run in the browser, with AI summaries, privacy-controlled sharing and analytics, all on free-tier infrastructure.
 **Bullets:**
 - Built a transcript-based video editor at **$0 per minute processed** by running Whisper, pause detection and MP4 rendering in the browser (Web Workers + WASM), with the server only storing a validated cut list; the editor opens in **~1.6 s** on a 10-minute recording
 - Detected pauses with an adaptive loudness threshold that matched `ffmpeg silencedetect` on **8 of 8** pauses within **~60 ms**, set from each recording's own noise floor and speech level (**10th / 90th percentiles** of 20 ms frames) and refusing to cut below **10 dB** of separation
@@ -188,7 +195,21 @@ Aug 2020 – May 2024
 - Uploaded videos up to **500 MB** directly to Cloudinary via signed uploads, and generated summaries, tags and up to **8** chapters with **2** concurrent Gemini calls, and fixed AI silently failing for every video after Google retired the model in use by adding a benchmarked fallback chain, error logging and retry-on-failure
 - Audited the live app for accessibility and responsiveness at **320–1280 px** and fixed what a visual pass missed: menus unreachable by keyboard, a phone toolbar where the copy-link button measured **0 px** wide, and buttons nested inside links; also patched a **critical** Next.js advisory (npm audit **13 → 6** findings, none reachable in production), with CI and Vercel deploys green
 - Closed **10** cross-user access flaws from a security audit, including deletion of other users' videos and leaked email addresses, by centralizing access rules in one unit-tested module
-- Shipped a custom player (keyboard seeking, chapters, picture-in-picture, deep links), timestamp comments, revocable share links (**1–30 days**) and SQL-aggregated analytics over a **10-table** schema, gated by **118** tests and CI
+- Shipped a custom player (keyboard seeking, chapters, picture-in-picture, deep links), timestamp comments, revocable share links (**1–30 days**) and SQL-aggregated analytics over a **10-table** schema, gated by **236** tests and CI
+- Built an audio studio whose single TypeScript DSP engine runs in an AudioWorklet for preview and in the export worker, so the preview matches the export. It covers EQ, compressor, gate, limiter, Freeverb reverb, echo and a WSOLA pitch shifter within **0.5%** of target. It also fixed AAC priming that had every MP4 export's audio running **44 ms** late.
+- Added real-time automatic pitch correction (YIN detection, key/scale snapping, strength and retune speed). Aligning the shifter's delay with the detector's window cut residual vibrato from **23 to 3 cents** at **0.37 ms** per 128-sample block.
+- Added transcription in English, Hindi, Sanskrit and Hinglish on multilingual Whisper. Custom language detection fixed the library silently *translating* Hindi into English. A per-phrase Hindi/English splice cut Hinglish character error from **0.40 to 0.03**, with Devanagari captions burned into exports.
+- Shipped multitrack audio (music, voiceover and effects clips on the edited timeline, sample-accurate mixing) and a Convert tool:
+  - MP3/M4A/Opus/WAV output.
+  - Audio-to-video with a visualizer.
+  - On-device Spleeter vocal separation: vocals SDR improved from **3.9 to 11.2 dB** at **8×** real time.
+  - Fixed 23–49 ms input delays from MP3 and AAC padding.
+- Cut Gemini usage to one request per video, with Flash-Lite first, quota-aware cooldowns and failure back-off, and verified the model list against the live API.
+- Rebranded to SnapCast Studio:
+  - a new logo, favicon, and generated OG and touch icons;
+  - a token-based brutalist design system (paper, ink and signal orange; square corners, 2 px borders, hard offset shadows, monospace labels), with opaque phone navigation that no longer overlaps content;
+  - a new app shell: sidebar, editor icon rail and mobile bottom tab bar;
+  - Light/Dark/System themes, flash-free and remembered, built by moving ~300 hard-coded colours onto theme tokens.
 
 ---
 

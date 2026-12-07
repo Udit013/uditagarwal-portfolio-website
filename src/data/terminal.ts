@@ -7,7 +7,7 @@
  * are generated from PROJECTS in content.ts, so the terminal can't drift from
  * the project cards and case-study drawers.
  */
-import { PROJECTS, SECTION_IDS, SHOW_EXPERIENCE, type Project } from './content'
+import { ADDITIONAL_CERTIFICATIONS, CERTIFICATIONS, PROJECTS, SECTION_IDS, SHOW_EXPERIENCE, type Project } from './content'
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const link = (href: string, text: string) =>
@@ -76,6 +76,15 @@ const CURRENT_ROLES = SHOW_EXPERIENCE
   Senior Consultant @ Heartland Community Network
   Consultant – UITS @ Indiana University`
   : ''
+
+/* Built from the same lists as the About section, so the two never drift. */
+function certificationsText(): string {
+  const featured = CERTIFICATIONS.map(
+    (c) => `<span class="t-hi">${esc(c.name)}</span>\n  ${esc(c.issuer)} · ${esc(c.date)}${c.verify ? ` · ${link(c.verify, 'verify')}` : ''}`,
+  )
+  const more = ADDITIONAL_CERTIFICATIONS.map((c) => `  ${esc(c.name)}  <span class="t-sys">${esc(c.issuer)} · ${esc(c.date)}</span>`)
+  return `${featured.join('\n\n')}\n\n<span class="t-sys">Additional courses (${ADDITIONAL_CERTIFICATIONS.length})</span>\n${more.join('\n')}`
+}
 
 const PROJECT_COMMANDS: Record<string, string> = Object.fromEntries(PROJECTS.map((p) => [projectKey(p), projectDetail(p)]))
 
@@ -196,23 +205,7 @@ Role:     Co-author
   Veritome · Qwen2.5-7B QLoRA · cited RAG · LangGraph 4-agent workflow
   Transformers · BERT · Prompt Engineering · RAG`,
 
-  certifications: `<span class="t-hi">Oracle University</span>
-  Oracle Certified Foundations Associate - Agentic AI · Sep 2026
-
-<span class="t-hi">McKinsey.org</span>
-  McKinsey.org Forward Program · Dec 2026
-
-<span class="t-hi">DeepLearning.AI (Coursera)</span>
-  Neural Networks and Deep Learning
-  Credential: ZKQGVGVJGDX7 · Sep 2023
-
-  Improving Deep Neural Networks: Hyperparameter Tuning,
-  Regularization and Optimization
-  Credential: ZLN2LZ2YZNLE · Sep 2023
-
-<span class="t-hi">AWS Academy</span>
-  AWS Academy Graduate - AWS Academy Introduction to Cloud,
-  Semester 1 · Jul 2023`,
+  certifications: certificationsText(),
 
   contact: `<span class="t-hi">Email</span>     agarwaludit13@gmail.com
 <span class="t-hi">Phone</span>     +1 (930) 904-4901
@@ -268,7 +261,7 @@ export const CHAT_FAQ: { q: RegExp; a: string }[] = [
   { q: /llm|voice|gemini|vapi|gpt|generative|qlora|fine.?tun|rag|agent/i, a: 'LLM work spans QLoRA/PEFT fine-tuning (Qwen2.5-7B), cited RAG over PubMed with pgvector, LangGraph multi-agent workflows with per-claim citation verification, Gemini API, Ollama, and LLM evaluation with lm-evaluation-harness. Built Veritome, a live biomedical research assistant, and voice interviews on browser-native speech + Gemini.' },
   { q: /data|etl|tableau|airflow|pipeline|analytics|forecast/i, a: 'Strong data engineering & analytics: ETL pipelines, PostgreSQL, forecasting, cohort retention, and A/B testing; see CoreSightIQ, which unifies three analytics products on one core engine with auditable, calibrated metrics (walk-forward backtesting, Brier/ECE).' },
   { q: /location|remote|reloc|where/i, a: 'Based in Bloomington, IN (EST). Open to remote, hybrid, and relocation.' },
-  { q: /cert|aws|deeplearning|mckinsey/i, a: 'Certifications: Oracle Certified Foundations Associate - Agentic AI (Oracle University, Sep 2026), McKinsey.org Forward Program (McKinsey.org, Dec 2026), Neural Networks and Deep Learning plus Improving Deep Neural Networks (DeepLearning.AI on Coursera, Sep 2023), and AWS Academy Graduate - Introduction to Cloud, Semester 1 (Jul 2023).' },
+  { q: /cert|course|aws|deeplearning|mckinsey|datacamp|hackerrank/i, a: 'Certifications: Oracle Certified Foundations Associate - Agentic AI (Oracle University, Sep 2026), McKinsey.org Forward Program (McKinsey.org, Dec 2026), Neural Networks and Deep Learning plus Improving Deep Neural Networks (DeepLearning.AI on Coursera, Sep 2023), and AWS Academy Graduate - Introduction to Cloud, Semester 1 (Jul 2023), plus 9 courses in SQL, Snowflake, NoSQL, Neo4j, Cassandra, React, and problem solving. Type <span class="t-hi">certifications</span> for the full list.' },
   { q: /\bnow\b|currently|exploring|working on/i, a: SHOW_EXPERIENCE
       ? 'Currently: Senior Consultant at Heartland Community Network and IT Services Consultant at IU UITS. Exploring LLM agents, real-time voice AI, and cloud-native systems.'
       : 'Currently exploring LLM agents, real-time voice AI, and cloud-native systems.' },

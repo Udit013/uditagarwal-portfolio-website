@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { CERTIFICATIONS, EDUCATION, PHILOSOPHY, PILLARS, type Education, sectionNum } from '../data/content'
+import { ADDITIONAL_CERTIFICATIONS, CERTIFICATIONS, EDUCATION, PHILOSOPHY, PILLARS, type Education, sectionNum } from '../data/content'
 import { useReveal } from '../hooks/useReveal'
 import { Counter } from './Counter'
 import { Portrait } from './Portrait'
@@ -111,12 +111,48 @@ export function About() {
           <ul className="cert-list">
             {CERTIFICATIONS.map((c) => (
               <li className="cert-item" key={c.name}>
-                <span className="cert-issuer">{c.issuer}</span>
+                <span className="cert-meta">
+                  <span className="cert-issuer">{c.issuer}</span>
+                  <span className="cert-meta-end">
+                    <time className="cert-date" dateTime={c.datetime}>
+                      {c.date}
+                    </time>
+                    {c.verify && (
+                      <a className="cert-verify" href={c.verify} target="_blank" rel="noopener noreferrer">
+                        Verify<span aria-hidden="true"> ↗</span>
+                        <span className="sr-only"> {c.name} (opens in new tab)</span>
+                      </a>
+                    )}
+                  </span>
+                </span>
                 <span className="cert-name">{c.name}</span>
               </li>
             ))}
           </ul>
         </div>
+
+        {/* Secondary courses: collapsed by default so the featured list leads,
+            one click (or Enter/Space) away. Native <details>, so it needs no
+            script and works with keyboards and screen readers as is. It spans
+            both credential columns, so opening it fills the section's width
+            instead of stretching the certifications column past education. */}
+        {ADDITIONAL_CERTIFICATIONS.length > 0 && (
+          <details className="cert-more">
+            <summary className="cert-more-toggle">
+              Additional courses <span className="cert-more-count">({ADDITIONAL_CERTIFICATIONS.length})</span>
+            </summary>
+            <ul className="cert-more-list">
+              {ADDITIONAL_CERTIFICATIONS.map((c) => (
+                <li className="cert-more-item" key={c.name}>
+                  <span className="cert-more-name">{c.name}</span>
+                  <span className="cert-more-meta">
+                    {c.issuer} · <time dateTime={c.datetime}>{c.date}</time>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </div>
 
       <div ref={pillarsRef} className={`pillar-stack glass-card reveal-up${pillarsIn ? ' in' : ''}`} style={delay('.08s')}>

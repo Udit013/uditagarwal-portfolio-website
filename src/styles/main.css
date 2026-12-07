@@ -924,8 +924,60 @@ body.cur-label-show .cur-label { opacity: 1; }
   transition: background .2s;
 }
 .cert-item:hover { background: var(--accent-light); }
+.cert-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .cert-issuer { font-family: var(--f-mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--fg3); }
+.cert-date { font-family: var(--f-mono); font-size: 9px; letter-spacing: .06em; color: var(--fg3); white-space: nowrap; flex-shrink: 0; }
 .cert-name { font-size: 12.5px; color: var(--fg2); line-height: 1.4; }
+/* Date and verify link share the top row; the link is as quiet as the date
+   and only takes the accent colour on hover or keyboard focus. */
+.cert-meta-end { display: inline-flex; align-items: baseline; gap: 10px; flex-shrink: 0; }
+.cert-verify {
+  font-family: var(--f-mono); font-size: 9px; letter-spacing: .06em;
+  color: var(--fg3); text-decoration: none; white-space: nowrap;
+  /* Larger hit area than the 9px text, without changing the layout. */
+  padding: 6px 4px; margin: -6px -4px;
+  transition: color .2s;
+}
+.cert-meta-end .cert-date:not(:last-child)::after { content: '·'; margin-left: 10px; }
+.cert-verify:hover { color: var(--accent2); text-decoration: underline; text-underline-offset: 3px; }
+.cert-verify:focus-visible { color: var(--accent2); outline: 2px solid var(--accent2); outline-offset: 1px; border-radius: 2px; }
+
+/* Additional courses: secondary by design. Collapsed, smaller type, muted
+   colour, and no glass card, so the featured tiles above keep the attention.
+   Each entry stacks name over issuer/date (one consistent shape at every
+   width). It spans both credential columns, so opening it uses the full
+   section width: 3 columns on desktop, fitted to the space below that. */
+.cert-more { grid-column: 1 / -1; border-top: 1px solid var(--border); }
+.cert-more-toggle {
+  list-style: none; cursor: pointer;
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 2px; min-height: 44px; /* comfortable tap target */
+  font-family: var(--f-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--fg3); transition: color .2s;
+}
+.cert-more-toggle::-webkit-details-marker { display: none; }
+.cert-more-toggle::after {
+  content: ''; margin-left: auto; width: 7px; height: 7px;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg); transition: transform .25s var(--ease-expo);
+}
+.cert-more[open] > .cert-more-toggle::after { transform: translateY(2px) rotate(-135deg); }
+.cert-more-toggle:hover { color: var(--fg2); }
+.cert-more-toggle:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; border-radius: 4px; }
+.cert-more-count { color: var(--accent2); letter-spacing: .06em; }
+.cert-more-list {
+  list-style: none; margin: 0; padding: 0 0 4px;
+  display: grid; column-gap: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+}
+@media (min-width: 901px) { .cert-more-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.cert-more-item {
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 10px 2px; border-top: 1px solid var(--border);
+}
+.cert-more-name { font-size: 12px; color: var(--fg2); line-height: 1.4; }
+.cert-more-meta { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .04em; color: var(--fg3); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .cert-more-toggle::after { transition: none; } }
 
 /* Coursework */
 .edu-coursework { margin-top: 12px; }

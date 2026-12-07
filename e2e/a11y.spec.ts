@@ -33,3 +33,8 @@ test('no WCAG A/AA violations — terminal open', async ({ ready }) => {
   await ready.keyboard.press('Enter')
   expect(await audit(ready)).toEqual([])
 })
+
+test('no WCAG A/AA violations — additional certifications expanded', async ({ ready }) => {
+  await ready.locator('details.cert-more summary').click()
+  expect(await audit(ready)).toEqual([])
+})

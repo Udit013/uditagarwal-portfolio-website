@@ -127,12 +127,37 @@ export const EDUCATION: Education[] = [
   },
 ]
 
-export const CERTIFICATIONS = [
-  { issuer: 'Oracle University', name: 'Oracle Certified Foundations Associate - Agentic AI' },
-  { issuer: 'McKinsey.org', name: 'McKinsey.org Forward Program' },
-  { issuer: 'DeepLearning.AI (Coursera)', name: 'Neural Networks and Deep Learning' },
-  { issuer: 'DeepLearning.AI (Coursera)', name: 'Improving Deep Neural Networks: Hyperparameter Tuning, Regularization and Optimization' },
-  { issuer: 'AWS Academy', name: 'AWS Academy Graduate - AWS Academy Introduction to Cloud, Semester 1' },
+export interface Certification {
+  issuer: string
+  name: string
+  /** Month and year earned, e.g. "Sep 2026". */
+  date: string
+  /** ISO year-month, for <time dateTime>. */
+  datetime: string
+  /** Public verification page, when the issuer provides one. */
+  verify?: string
+}
+
+/** Featured: shown as full tiles, with a verification link. */
+export const CERTIFICATIONS: Certification[] = [
+  { issuer: 'Oracle University', name: 'Oracle Certified Foundations Associate - Agentic AI', date: 'Sep 2026', datetime: '2026-09', verify: 'https://catalog-education.oracle.com/pls/certview/sharebadge?id=2DF428C813E7A33DA925DB9E030385DA4FB6699D7109218C35E27AA01AEBF489' },
+  { issuer: 'McKinsey.org', name: 'McKinsey.org Forward Program', date: 'Dec 2026', datetime: '2026-12', verify: 'https://www.credly.com/badges/1e4c3606-5739-4654-9e7a-0c7d2d756b65/linked_in_profile' },
+  { issuer: 'DeepLearning.AI (Coursera)', name: 'Neural Networks and Deep Learning', date: 'Sep 2023', datetime: '2023-09', verify: 'https://coursera.org/verify/ZKQGVGVJGDX7' },
+  { issuer: 'DeepLearning.AI (Coursera)', name: 'Improving Deep Neural Networks: Hyperparameter Tuning, Regularization and Optimization', date: 'Sep 2023', datetime: '2023-09', verify: 'https://coursera.org/verify/ZLN2LZ2YZNLE' },
+  { issuer: 'AWS Academy', name: 'AWS Academy Graduate - AWS Academy Introduction to Cloud, Semester 1', date: 'Jul 2023', datetime: '2023-07', verify: 'https://credly.com/go/y7D2u8ge' },
+]
+
+/** Additional certifications and courses: a compact, collapsed list. */
+export const ADDITIONAL_CERTIFICATIONS: Certification[] = [
+  { issuer: 'DataCamp', name: 'Introduction to SQL', date: 'Aug 2025', datetime: '2025-08' },
+  { issuer: 'DataCamp', name: 'Joining Data in SQL', date: 'Sep 2025', datetime: '2025-09' },
+  { issuer: 'DataCamp', name: 'Introduction to Snowflake', date: 'Sep 2025', datetime: '2025-09' },
+  { issuer: 'DataCamp', name: 'NoSQL Concepts', date: 'Oct 2025', datetime: '2025-10' },
+  { issuer: 'LinkedIn Learning', name: 'Introduction to Neo4j', date: 'Oct 2025', datetime: '2025-10' },
+  { issuer: 'LinkedIn Learning', name: 'Introduction to Cassandra', date: 'Nov 2025', datetime: '2025-11' },
+  { issuer: 'HackerRank', name: 'React (Basic)', date: 'Jun 2023', datetime: '2023-06' },
+  { issuer: 'HackerRank', name: 'Problem Solving (Intermediate)', date: 'Sep 2022', datetime: '2022-09' },
+  { issuer: 'HackerRank', name: 'Problem Solving (Basic)', date: 'Sep 2022', datetime: '2022-09' },
 ]
 
 /* ── Skills — six categorized groups, each with labeled sub-categories.

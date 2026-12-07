@@ -60,3 +60,38 @@ test.describe('About layout', () => {
     expect(tops).toEqual([...tops].sort((a, b) => a - b))
   })
 })
+
+test.describe('Certifications', () => {
+  test('featured tiles lead; additional courses are collapsed but one click away', async ({ ready }) => {
+    const featured = ready.locator('.cert-list > .cert-item')
+    await expect(featured).toHaveCount(5)
+    // Each featured certificate has a dated, labelled verification link.
+    for (const tile of await featured.all()) {
+      await expect(tile.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d{2}$/)
+      await expect(tile.getByRole('link', { name: /^Verify/ })).toHaveAttribute('target', '_blank')
+    }
+
+    const more = ready.locator('details.cert-more')
+    const toggle = more.locator('summary')
+    await expect(toggle).toContainText('Additional courses (9)')
+    await expect(more).not.toHaveAttribute('open', '')
+    await expect(more.locator('.cert-more-item').first()).toBeHidden()
+
+    await toggle.scrollIntoViewIfNeeded()
+    await toggle.click()
+    await expect(more).toHaveAttribute('open', '')
+    await expect(more.locator('.cert-more-item')).toHaveCount(9)
+    await expect(more.locator('.cert-more-item').first()).toBeVisible()
+    // Keyboard works too: Enter closes it again.
+    await toggle.focus()
+    await ready.keyboard.press('Enter')
+    await expect(more).not.toHaveAttribute('open', '')
+  })
+
+  test('expanded list fits the screen with no horizontal scroll', async ({ ready }) => {
+    await ready.locator('details.cert-more summary').click()
+    expect(await ready.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    const box = (await ready.locator('.cert-more-list').boundingBox())!
+    expect(box.x + box.width).toBeLessThanOrEqual(ready.viewportSize()!.width)
+  })
+})

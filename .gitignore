@@ -40,3 +40,6 @@ photos/
 playwright-report/
 test-results/
 blob-report/
+
+# Local handoff notes for coding agents — never commit
+HANDOFF.md

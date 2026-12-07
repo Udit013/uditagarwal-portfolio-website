@@ -100,7 +100,7 @@ export const COMMANDS: CommandInfo[] = [
   ...(SHOW_EXPERIENCE ? [{ name: 'experience', desc: 'Work history', group: 'Explore' as const, aliases: ['work'] }] : []),
   { name: 'education', desc: 'Academic background', group: 'Explore' },
   { name: 'research', desc: 'IEEE publication & AI/ML', group: 'Explore', aliases: ['ai', 'ml', 'pub'] },
-  { name: 'certifications', desc: 'Oracle, DeepLearning.AI & AWS Academy', group: 'Explore', aliases: ['certs'] },
+  { name: 'certifications', desc: 'Oracle, McKinsey.org, DeepLearning.AI & AWS Academy', group: 'Explore', aliases: ['certs'] },
   { name: 'contact', desc: 'How to reach Udit', group: 'Explore' },
   { name: 'now', desc: 'What Udit is currently doing', group: 'Explore' },
   { name: 'chat', desc: 'Ask questions in plain English', group: 'Explore' },
@@ -199,6 +199,9 @@ Role:     Co-author
   certifications: `<span class="t-hi">Oracle University</span>
   Oracle Certified Foundations Associate - Agentic AI · Sep 2026
 
+<span class="t-hi">McKinsey.org</span>
+  McKinsey.org Forward Program · Dec 2026
+
 <span class="t-hi">DeepLearning.AI (Coursera)</span>
   Neural Networks and Deep Learning
   Credential: ZKQGVGVJGDX7 · Sep 2023
@@ -265,7 +268,7 @@ export const CHAT_FAQ: { q: RegExp; a: string }[] = [
   { q: /llm|voice|gemini|vapi|gpt|generative|qlora|fine.?tun|rag|agent/i, a: 'LLM work spans QLoRA/PEFT fine-tuning (Qwen2.5-7B), cited RAG over PubMed with pgvector, LangGraph multi-agent workflows with per-claim citation verification, Gemini API, Ollama, and LLM evaluation with lm-evaluation-harness. Built Veritome, a live biomedical research assistant, and voice interviews on browser-native speech + Gemini.' },
   { q: /data|etl|tableau|airflow|pipeline|analytics|forecast/i, a: 'Strong data engineering & analytics: ETL pipelines, PostgreSQL, forecasting, cohort retention, and A/B testing; see CoreSightIQ, which unifies three analytics products on one core engine with auditable, calibrated metrics (walk-forward backtesting, Brier/ECE).' },
   { q: /location|remote|reloc|where/i, a: 'Based in Bloomington, IN (EST). Open to remote, hybrid, and relocation.' },
-  { q: /cert|aws|deeplearning/i, a: 'Certifications: Oracle Certified Foundations Associate - Agentic AI (Oracle University, Sep 2026), Neural Networks and Deep Learning plus Improving Deep Neural Networks (DeepLearning.AI on Coursera, Sep 2023), and AWS Academy Graduate - Introduction to Cloud, Semester 1 (Jul 2023).' },
+  { q: /cert|aws|deeplearning|mckinsey/i, a: 'Certifications: Oracle Certified Foundations Associate - Agentic AI (Oracle University, Sep 2026), McKinsey.org Forward Program (McKinsey.org, Dec 2026), Neural Networks and Deep Learning plus Improving Deep Neural Networks (DeepLearning.AI on Coursera, Sep 2023), and AWS Academy Graduate - Introduction to Cloud, Semester 1 (Jul 2023).' },
   { q: /\bnow\b|currently|exploring|working on/i, a: SHOW_EXPERIENCE
       ? 'Currently: Senior Consultant at Heartland Community Network and IT Services Consultant at IU UITS. Exploring LLM agents, real-time voice AI, and cloud-native systems.'
       : 'Currently exploring LLM agents, real-time voice AI, and cloud-native systems.' },

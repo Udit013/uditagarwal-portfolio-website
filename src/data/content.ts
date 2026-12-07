@@ -129,6 +129,7 @@ export const EDUCATION: Education[] = [
 
 export const CERTIFICATIONS = [
   { issuer: 'Oracle University', name: 'Oracle Certified Foundations Associate - Agentic AI' },
+  { issuer: 'McKinsey.org', name: 'McKinsey.org Forward Program' },
   { issuer: 'DeepLearning.AI (Coursera)', name: 'Neural Networks and Deep Learning' },
   { issuer: 'DeepLearning.AI (Coursera)', name: 'Improving Deep Neural Networks: Hyperparameter Tuning, Regularization and Optimization' },
   { issuer: 'AWS Academy', name: 'AWS Academy Graduate - AWS Academy Introduction to Cloud, Semester 1' },

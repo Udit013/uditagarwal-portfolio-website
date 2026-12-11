@@ -92,7 +92,7 @@ export interface Education {
 
 export const EDUCATION: Education[] = [
   {
-    degree: 'M.S. Computer Science',
+    degree: 'Master of Science (MS) in Computer Science',
     school: 'Indiana University Bloomington, IN, USA',
     period: 'Aug 2024 – May 2026',
     gpa: '3.84/4.0',
@@ -110,7 +110,7 @@ export const EDUCATION: Education[] = [
     delay: '.15s',
   },
   {
-    degree: 'B.Tech CS & Engineering',
+    degree: 'Bachelor of Technology (BTech) in Computer Science & Engineering',
     school: 'Kalinga Institute of Industrial Technology (KIIT University), Bhubaneswar, India',
     period: 'Aug 2020 – May 2024',
     gpa: '8.85/10.0',

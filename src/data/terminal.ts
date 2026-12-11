@@ -145,7 +145,7 @@ export const KB: Record<string, string> = {
 
   about: `<span class="t-hi">Udit Agarwal</span>  ·  Software Engineer &amp; AI/ML Researcher
 
-MS Computer Science @ Indiana University Bloomington
+Master of Science (MS) in Computer Science @ Indiana University Bloomington
 GPA: <span class="t-hi">3.84 / 4.0</span>  ·  May 2026
 
 Building intelligent, scalable systems at the intersection of
@@ -183,11 +183,13 @@ Email: agarwaludit13@gmail.com  ·  Phone: +1 (930) 904-4901
 
 <span class="t-sys">Type a project name (e.g. prepwise) for details.</span>`,
 
-  education: `<span class="t-hi">MS Computer Science</span>  ·  Indiana University Bloomington
+  education: `<span class="t-hi">Master of Science (MS) in Computer Science</span>
+  Indiana University Bloomington
   Aug 2024 – May 2026  ·  GPA: <span class="t-hi">3.84 / 4.0</span>
   Applied ML · Advanced DB · Cloud Computing · LLMs · Algorithms
 
-<span class="t-hi">B.Tech CS &amp; Engineering</span>  ·  KIIT University, Bhubaneswar, India
+<span class="t-hi">Bachelor of Technology (BTech) in Computer Science &amp; Engineering</span>
+  KIIT University, Bhubaneswar, India
   Aug 2020 – May 2024  ·  GPA: <span class="t-hi">8.85 / 10.0</span>`,
 
   research: `<span class="t-hi">IEEE Publication</span>
@@ -254,7 +256,7 @@ export const CHAT_FAQ: { q: RegExp; a: string }[] = [
     : []),
   { q: /hire|hiring|\bjobs?\b|full.?time|internship|open.?to|available|\brole|\bapply|applying/i, a: 'Udit is open to full-time SWE, AI/ML, and Data roles. Open to remote, hybrid, and relocation anywhere in the US. Email: agarwaludit13@gmail.com · Phone: +1 (930) 904-4901' },
   { q: /ieee|research|paper|publish|brain.?tumor/i, a: 'Udit co-authored an IEEE paper at ICC-ROBINS 2024 on brain tumor classification: 99.84% accuracy on 7,023 MRI scans with EfficientNetB3. A later audit found train/test leakage in that benchmark; the retrained, deployed model scores 93.44% (89.4% on novel scans). DOI: 10.1109/ICC-ROBINS60238.2024.10533941' },
-  { q: /gpa|grade|school|degree|university|master|indiana/i, a: 'MS CS at Indiana University Bloomington, GPA 3.84/4.0, May 2026. B.Tech at KIIT, GPA 8.85/10.0.' },
+  { q: /gpa|grade|school|degree|university|master|indiana/i, a: 'Master of Science (MS) in Computer Science at Indiana University Bloomington, GPA 3.84/4.0, May 2026. Bachelor of Technology (BTech) in Computer Science & Engineering at KIIT University, GPA 8.85/10.0.' },
   { q: /skill|tech|stack|language|python|react|framework|docker|aws|typescript/i, a: 'Python, TypeScript, React, Next.js, Node.js, Fastify, FastAPI, PostgreSQL, PyTorch, TensorFlow, Hugging Face, QLoRA, Gemini API, Ollama, Docker, AWS. Type "skills" for the full list.' },
   { q: /project|\bbuilt\b|\bapps?\b|demo|portfolio/i, a: '7 flagship projects: NeuroClass (agentic MRI research platform built on the IEEE paper), PrepWise (AI voice interviews), Veritome (biomedical RAG + QLoRA), SnapCast Studio (screen recorder and browser-based creative studio), CoreSightIQ (decision intelligence), RxFlow (multi-tenant pharmacy ERP), and CipherWatch (credential exposure ledger). Type "projects" for all, or a project name for details.' },
   { q: /contact|email|phone|reach|talk/i, a: 'agarwaludit13@gmail.com · +1 (930) 904-4901 · linkedin.com/in/udit013 · Responds within 24h.' },

@@ -128,7 +128,7 @@ any uncaught exception or console error.
 | WebGL | Hand-written vertex/fragment shaders, no Three.js, no dependencies |
 | Motion & scroll | GSAP + ScrollTrigger, Lenis, SplitType |
 | Styling | Hand-written CSS with design tokens (`src/styles/main.css`) |
-| Quality | ESLint (typescript-eslint), `scripts/check-tokens.mjs`, `scripts/check-csp.mjs` |
+| Quality | ESLint (typescript-eslint), `scripts/check-tokens.mjs`, `scripts/check-csp.mjs`, `scripts/check-images.mjs` |
 | Testing | Playwright end-to-end + axe-core accessibility (`e2e/`) |
 | Hosting | Vercel (push-to-deploy, security headers) |
 
@@ -160,8 +160,11 @@ projects, and skills.
 - **Certifications and coursework**: add entries to `CERTIFICATIONS` or an
   education's `coursework`. The About layout adapts on its own; no CSS changes
   are needed.
-- **Project screenshots**: add the PNG to `public/projects/` and a WebP twin
-  with the same name (for example `cwebp -q 85 -m 6 -sharp_yuv shot.png -o shot.webp`).
+- **Project screenshots**: resize to 1400 px wide, add the PNG to
+  `public/projects/` and a WebP twin with the same name
+  (`sips --resampleWidth 1400 shot.png --out shot.png`, then
+  `cwebp -q 85 -m 6 -sharp_yuv shot.png -o shot.webp`). `npm run lint` runs
+  `check:images`, which fails on a mislabelled or oversized file.
 - **Inline scripts in `index.html`**: after editing one, run `npm run check:csp`
   and paste the printed hash into `vercel.json`, or the build will fail.
 
